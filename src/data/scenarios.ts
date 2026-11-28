@@ -22,7 +22,7 @@ export const SCENARIOS: PrototypeScenario[] = [
     tag: "Pre-Trip",
     title: "Ditch the Spreadsheet",
     prompt:
-      'Before the trip, John’s sister asks, "Where’s the spreadsheet?" Turn his Ask Maps draft into a live link instead.',
+      'Before the trip, John’s sister asks, "Where’s the spreadsheet?"\n\nLet’s turn John’s Ask Maps draft into a live itinerary instead.',
     steps: [
       "Open Ask Maps",
       "Open chat history",

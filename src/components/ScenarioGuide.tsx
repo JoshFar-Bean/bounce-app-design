@@ -7,6 +7,63 @@ export interface ScenarioGuideProps {
   scale?: number
 }
 
+interface ConfettiParticle {
+  id: number
+  color: string
+  shape: "rect" | "square" | "circle" | "diamond"
+  size: number
+  xMid: number
+  yMid: number
+  xEnd: number
+  yEnd: number
+  rotMid: number
+  rotEnd: number
+  delay: number
+  duration: number
+}
+
+function generateConfettiParticles(count = 55): ConfettiParticle[] {
+  const colors = [
+    "#22c55e",
+    "#10b981",
+    "#34d399",
+    "#fbbf24",
+    "#f59e0b",
+    "#ec4899",
+    "#f43f5e",
+    "#3b82f6",
+    "#06b6d4",
+    "#8b5cf6",
+    "#a855f7",
+    "#ffffff",
+  ]
+  const shapes: ConfettiParticle["shape"][] = ["rect", "square", "circle", "diamond"]
+
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * 2 * Math.PI + (Math.random() - 0.5) * 0.4
+    const distance = 75 + Math.random() * 125
+    const xMid = Math.cos(angle) * distance
+    const yMid = Math.sin(angle) * distance
+    const xEnd = xMid + (Math.random() - 0.5) * 35
+    const yEnd = yMid + 40 + Math.random() * 55
+
+    return {
+      id: i,
+      color: colors[i % colors.length],
+      shape: shapes[Math.floor(Math.random() * shapes.length)],
+      size: 5 + Math.floor(Math.random() * 5),
+      xMid: Math.round(xMid),
+      yMid: Math.round(yMid),
+      xEnd: Math.round(xEnd),
+      yEnd: Math.round(yEnd),
+      rotMid: Math.round((Math.random() - 0.5) * 240),
+      rotEnd: Math.round((Math.random() - 0.5) * 720),
+      delay: Math.round(Math.random() * 90),
+      duration: Math.round(1100 + Math.random() * 500),
+    }
+  })
+}
+
 /**
  * Global helper to auto-mark a scenario task when user performs the action in the prototype.
  */
@@ -75,6 +132,12 @@ export function ScenarioGuide({ theme = "dark", scale = 1 }: ScenarioGuideProps)
     } catch { }
     return false
   })
+
+  // Celebration overlay states
+  const [celebrationActive, setCelebrationActive] = useState<boolean>(false)
+  const [showConfetti, setShowConfetti] = useState<boolean>(false)
+  const [showResetBtn, setShowResetBtn] = useState<boolean>(false)
+  const [confettiParticles, setConfettiParticles] = useState<ConfettiParticle[]>([])
 
   const handleSetMinimised = (val: boolean) => {
     setIsMinimised(val)
@@ -165,6 +228,42 @@ export function ScenarioGuide({ theme = "dark", scale = 1 }: ScenarioGuideProps)
   const progressPercent = Math.round((completedCount / SCENARIOS.length) * 100)
   const isAllComplete = completedCount === SCENARIOS.length
 
+  const prevAllCompleteRef = React.useRef<boolean>(isAllComplete)
+
+  // Trigger celebration overlay when all scenarios become completed
+  useEffect(() => {
+    if (isAllComplete && !prevAllCompleteRef.current) {
+      const timer = setTimeout(() => {
+        setCelebrationActive(true)
+      }, 400)
+      prevAllCompleteRef.current = true
+      return () => clearTimeout(timer)
+    }
+    prevAllCompleteRef.current = isAllComplete
+  }, [isAllComplete])
+
+  // Celebration sequence timing: tick completes at ~600ms, then confetti bursts; reset button appears at ~850ms
+  useEffect(() => {
+    if (celebrationActive) {
+      setConfettiParticles(generateConfettiParticles(60))
+      setShowConfetti(false)
+      setShowResetBtn(false)
+
+      const confettiTimer = setTimeout(() => {
+        setShowConfetti(true)
+      }, 600)
+
+      const btnTimer = setTimeout(() => {
+        setShowResetBtn(true)
+      }, 850)
+
+      return () => {
+        clearTimeout(confettiTimer)
+        clearTimeout(btnTimer)
+      }
+    }
+  }, [celebrationActive])
+
   // Toggle step checklist
   const handleToggleStep = (scenario: PrototypeScenario, stepIdx: number) => {
     const scenarioChecked = { ...(checkedSteps[scenario.id] || {}) }
@@ -200,11 +299,29 @@ export function ScenarioGuide({ theme = "dark", scale = 1 }: ScenarioGuideProps)
     const currentScenario = SCENARIOS[currentIndex]
     if (!currentScenario) return
 
-    // Mark all steps as ticked
+    // Mark all steps as ticked for current scenario
     const allTicked: Record<number, boolean> = {}
     currentScenario.steps.forEach((_, idx) => {
       allTicked[idx] = true
     })
+
+    if (currentIndex === SCENARIOS.length - 1) {
+      // Last scenario: ensure ALL scenarios and steps are marked complete and trigger celebration
+      const allChecks: Record<string, Record<number, boolean>> = { ...checkedSteps }
+      const allComp: Record<string, boolean> = { ...completedScenarios }
+      SCENARIOS.forEach((sc) => {
+        allComp[sc.id] = true
+        const scTicks: Record<number, boolean> = { ...(allChecks[sc.id] || {}) }
+        sc.steps.forEach((_, sIdx) => {
+          scTicks[sIdx] = true
+        })
+        allChecks[sc.id] = scTicks
+      })
+      setCheckedSteps(allChecks)
+      setCompletedScenarios(allComp)
+      setCelebrationActive(true)
+      return
+    }
 
     setCheckedSteps((prev) => ({
       ...prev,
@@ -258,6 +375,10 @@ export function ScenarioGuide({ theme = "dark", scale = 1 }: ScenarioGuideProps)
     setCheckedSteps({})
     setCompletedScenarios({})
     setActiveId(SCENARIOS[0].id)
+    setCelebrationActive(false)
+    setShowConfetti(false)
+    setShowResetBtn(false)
+    prevAllCompleteRef.current = false
     try {
       sessionStorage.removeItem(STORAGE_KEY_CHECKED)
       sessionStorage.removeItem(STORAGE_KEY_COMPLETED)
@@ -341,6 +462,187 @@ export function ScenarioGuide({ theme = "dark", scale = 1 }: ScenarioGuideProps)
           role="region"
           aria-label="Interactive demo walkthrough scenarios"
         >
+          {/* Celebratory Completion Overlay */}
+          {celebrationActive && (
+            <div
+              className="scenario-celebration-overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Walkthrough completed celebration"
+            >
+              <button
+                type="button"
+                className="celebration-dismiss-btn"
+                onClick={() => setCelebrationActive(false)}
+                title="Review completed tasks"
+                aria-label="Close celebration overlay"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+
+              <div className="celebration-content">
+                <div className="celebration-badge-stage">
+                  {/* Confetti particles bursting from behind the green tick */}
+                  {showConfetti && (
+                    <div className="celebration-confetti-wrap" aria-hidden="true">
+                      {confettiParticles.map((p) => (
+                        <span
+                          key={p.id}
+                          className={`confetti-particle shape-${p.shape}`}
+                          style={
+                            {
+                              backgroundColor: p.color,
+                              width: `${p.size}px`,
+                              height:
+                                p.shape === "rect" ? `${p.size * 2.2}px` : `${p.size}px`,
+                              "--x-mid": `${p.xMid}px`,
+                              "--y-mid": `${p.yMid}px`,
+                              "--x-end": `${p.xEnd}px`,
+                              "--y-end": `${p.yEnd}px`,
+                              "--rot-mid": `${p.rotMid}deg`,
+                              "--rot-end": `${p.rotEnd}deg`,
+                              "--delay": `${p.delay}ms`,
+                              "--duration": `${p.duration}ms`,
+                            } as React.CSSProperties
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Celebratory Cartoon Green Tick Badge */}
+                  <div className="celebration-green-tick-badge">
+                    <div className="celebration-tick-glow" />
+                    <svg
+                      className="celebration-tick-svg"
+                      viewBox="0 0 100 100"
+                      width="112"
+                      height="112"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <defs>
+                        <linearGradient
+                          id="cartoonGreenGrad"
+                          x1="15"
+                          y1="15"
+                          x2="85"
+                          y2="85"
+                          gradientUnits="userSpaceOnUse"
+                        >
+                          <stop offset="0%" stopColor="#34d399" />
+                          <stop offset="50%" stopColor="#10b981" />
+                          <stop offset="100%" stopColor="#059669" />
+                        </linearGradient>
+                        <radialGradient id="cartoonGloss" cx="36%" cy="28%" r="40%">
+                          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.55" />
+                          <stop offset="40%" stopColor="#ffffff" stopOpacity="0.2" />
+                          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                        </radialGradient>
+                        <filter
+                          id="cartoonShadow"
+                          x="-25%"
+                          y="-25%"
+                          width="150%"
+                          height="150%"
+                        >
+                          <feDropShadow
+                            dx="0"
+                            dy="8"
+                            stdDeviation="12"
+                            floodColor="#059669"
+                            floodOpacity="0.45"
+                          />
+                        </filter>
+                      </defs>
+
+                      {/* Cartoon badge circle base */}
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="43"
+                        fill="url(#cartoonGreenGrad)"
+                        stroke="#047857"
+                        strokeWidth="4"
+                        filter="url(#cartoonShadow)"
+                      />
+
+                      {/* Gloss highlight ellipse */}
+                      <ellipse
+                        cx="38"
+                        cy="30"
+                        rx="20"
+                        ry="11"
+                        transform="rotate(-26 38 30)"
+                        fill="url(#cartoonGloss)"
+                      />
+
+                      {/* Animated checkmark path */}
+                      <path
+                        className="celebration-tick-stroke"
+                        d="M28 51.5 L42.5 66 L72 34.5"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="8.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Celebratory Text */}
+                <div className="celebration-text-wrap">
+                  <h4 className="celebration-title">Walkthrough Complete!</h4>
+                  <p className="celebration-desc">
+                    You’ve tested all 5 core scenarios of Google Maps Plans.
+                  </p>
+                </div>
+
+                {/* Reset All Button */}
+                {showResetBtn && (
+                  <div className="celebration-btn-wrap">
+                    <button
+                      type="button"
+                      className="celebration-reset-btn"
+                      onClick={() => {
+                        handleReset()
+                        setCelebrationActive(false)
+                      }}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="1 4 1 10 7 10" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                      </svg>
+                      <span>Reset all</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Header */}
           <div className="scenario-header">
             <div className="scenario-header-left">

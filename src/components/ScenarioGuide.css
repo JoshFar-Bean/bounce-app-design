@@ -497,6 +497,7 @@
   font-size: 13.5px;
   line-height: 1.5;
   color: #e8eaed;
+  white-space: pre-line;
 }
 .theme-light .scenario-prompt-box {
   background: rgba(0, 0, 0, 0.02);
@@ -925,4 +926,297 @@
 @keyframes scenarioSlideUp {
   from { transform: translateY(30px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================================================
+   Celebration Overlay & Cartoon Green Tick
+   ========================================================================== */
+.scenario-celebration-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px;
+  background: rgba(20, 24, 30, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: inherit;
+  animation: celebrationOverlayFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  overflow: hidden;
+  user-select: none;
+}
+
+.theme-light .scenario-celebration-overlay {
+  background: rgba(255, 255, 255, 0.97);
+}
+
+.celebration-dismiss-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #9aa0a6;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  z-index: 20;
+}
+.celebration-dismiss-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+.theme-light .celebration-dismiss-btn {
+  border-color: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.05);
+  color: #5f6368;
+}
+.theme-light .celebration-dismiss-btn:hover {
+  background: rgba(0, 0, 0, 0.1);
+  color: #202124;
+}
+
+.celebration-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  max-width: 320px;
+  position: relative;
+}
+
+/* Badge Stage holds confetti behind the green tick badge */
+.celebration-badge-stage {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+}
+
+/* Confetti Wrap is positioned behind the badge */
+.celebration-confetti-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.confetti-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  border-radius: 2px;
+  animation: confettiBurst var(--duration, 1400ms) cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+}
+.confetti-particle.shape-circle {
+  border-radius: 50%;
+}
+.confetti-particle.shape-diamond {
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-radius: 1px;
+}
+
+/* Cartoon Green Tick Badge */
+.celebration-green-tick-badge {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  animation: cartoonBadgeBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.celebration-tick-glow {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.45) 0%, rgba(16, 185, 129, 0) 70%);
+  animation: celebrationGlowPulse 2.4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.celebration-tick-svg {
+  display: block;
+  overflow: visible;
+}
+
+.celebration-tick-stroke {
+  stroke-dasharray: 75;
+  stroke-dashoffset: 75;
+  animation: drawTickStroke 0.45s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+}
+
+/* Text Section */
+.celebration-text-wrap {
+  position: relative;
+  z-index: 10;
+  margin-bottom: 22px;
+  animation: celebrationTextFadeIn 0.35s ease-out 0.3s backwards;
+}
+
+.celebration-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  color: #f1f3f4;
+  line-height: 1.2;
+}
+.theme-light .celebration-title {
+  color: #202124;
+}
+
+.celebration-desc {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #9aa0a6;
+  margin: 0;
+  padding: 0 8px;
+}
+.theme-light .celebration-desc {
+  color: #5f6368;
+}
+
+/* Reset All Button below Green Tick */
+.celebration-btn-wrap {
+  position: relative;
+  z-index: 10;
+  animation: celebrationBtnSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.celebration-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: none;
+  background: #00a3a9;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 163, 169, 0.4), 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.celebration-reset-btn:hover {
+  background: #008f95;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 20px rgba(0, 163, 169, 0.5);
+}
+.celebration-reset-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.theme-light .celebration-reset-btn {
+  background: #00796b;
+  box-shadow: 0 4px 14px rgba(0, 121, 107, 0.3);
+}
+.theme-light .celebration-reset-btn:hover {
+  background: #00695c;
+  box-shadow: 0 6px 20px rgba(0, 121, 107, 0.4);
+}
+
+/* Keyframe Animations */
+@keyframes celebrationOverlayFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cartoonBadgeBounce {
+  0% {
+    transform: scale(0.18) rotate(-14deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.94) rotate(-1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes drawTickStroke {
+  0% {
+    stroke-dashoffset: 75;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes celebrationGlowPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0.9;
+  }
+}
+
+@keyframes confettiBurst {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(0.2);
+    opacity: 1;
+  }
+  30% {
+    transform: translate(-50%, -50%) translate(var(--x-mid), var(--y-mid)) rotate(var(--rot-mid)) scale(1.2);
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--x-end), var(--y-end)) rotate(var(--rot-end)) scale(0.65);
+    opacity: 0;
+  }
+}
+
+@keyframes celebrationTextFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes celebrationBtnSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
